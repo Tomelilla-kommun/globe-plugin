@@ -519,3 +519,32 @@ Dela-knappen skapar en URL som innehåller alla ritade polygoner. När någon ö
 - 3D-läge aktiveras automatiskt
 - Alla delade polygoner laddas och visas
 - Vyn zoomar för att passa alla polygoner
+
+
+## Lokal utveckling
+
+Använd Node.js **22.15.0 eller senare**. Installera med `npm ci` så att Ol-Cesium-patchen appliceras.
+
+- `npm start` kompilerar först Sass och bevakar därefter JavaScript och Sass.
+- `npm run build:dev` skapar ett utvecklingsbygge utan att starta servern.
+- `npm run test:dev` kontrollerar skrivgräns, portar och reproducerbara modul-URL:er i webbläsarbygget (sex befintliga tester och två byggtester).
+- `npm run build` skapar produktionsfiler i `build`.
+
+Utvecklingsfiler skrivs till `build/dev/plugins/globe`. Servern lyssnar på `127.0.0.1:9009` och använder endast `build/dev` som statisk rot. Pluginet nås via `/plugins/globe/globe.js`, CSS via `/plugins/globe/globe.css` och Cesium-resurser via `/plugins/globe/cesiumassets/`. Servern tillhandahåller pluginfiler; en körbar karta behöver också en Origo-applikation. Live reload använder vanlig WebSocket och HMR är fortsatt avstängt.
+
+Välj annan port med `ORIGO_GLOBE_DEV_PORT` (`0` väljer en ledig port). För integration med en extern utvecklingskopia av Origo måste både rotkatalog och tillåtelse att skriva externt väljas uttryckligen. Exempel i PowerShell:
+
+```powershell
+$env:ORIGO_GLOBE_DEV_ROOT = (Resolve-Path '../origo-dev').Path
+$env:ORIGO_GLOBE_ALLOW_EXTERNAL_WRITE = '1'
+npm start
+```
+
+Detta skriver plugin, Sass och Cesium-resurser under `plugins/globe` i vald Origo-rot och serverar denna rot. Stoppa med Ctrl+C och ta bort miljövariablerna för att återgå till lokal utmatning:
+
+```powershell
+Remove-Item Env:ORIGO_GLOBE_DEV_ROOT
+Remove-Item Env:ORIGO_GLOBE_ALLOW_EXTERNAL_WRITE
+```
+
+Utvecklingsroten kan också vara en projektrelativ katalog utan extern skrivtillåtelse. Sökvägskontrollen löser upp befintliga kataloglänkar innan utmatningen tillåts. Ingen standardinställning kräver en särskild syskonkatalog eller kommunspecifik installation.

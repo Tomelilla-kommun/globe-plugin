@@ -4,6 +4,7 @@ const { merge } = require('webpack-merge');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const common = require('./webpack.common');
+const RuntimeImportMetaUrlPlugin = require('./runtime-import-meta-url');
 
 const cesiumSource = 'node_modules/cesium/Source';
 const cesiumWorkers = '../Build/Cesium/Workers';
@@ -44,6 +45,7 @@ module.exports = merge(common, {
     }]
   },
   plugins: [
+    new RuntimeImportMetaUrlPlugin(),
     new MiniCssExtractPlugin({
       filename: '../build/globe.css'
     }),

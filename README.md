@@ -602,3 +602,32 @@ The share button creates a URL containing all drawn polygons. When someone opens
 - 3D mode activates automatically
 - All shared polygons are loaded and displayed
 - The view zooms to fit all polygons
+
+
+## Local development
+
+Use Node.js **22.15.0 or later**. Install with `npm ci` so that the Ol-Cesium patch is applied.
+
+- `npm start` compiles Sass first, then watches JavaScript and Sass.
+- `npm run build:dev` creates a development build without starting a server.
+- `npm run test:dev` checks development output boundaries, ports and reproducible browser module URLs (six existing tests plus two build tests).
+- `npm run build` creates production files in `build`.
+
+Development files are written to `build/dev/plugins/globe`. The server binds to `127.0.0.1:9009` and serves only `build/dev` as its static root. Load the plugin at `/plugins/globe/globe.js`, CSS at `/plugins/globe/globe.css`, and Cesium resources at `/plugins/globe/cesiumassets/`. This serves plugin assets; running a map also requires an Origo application. Live reload uses native WebSocket; HMR remains disabled.
+
+Set `ORIGO_GLOBE_DEV_PORT` to select another port (`0` requests a free port). To integrate with an external development copy of Origo, explicitly select both its root and external write permission. Example in PowerShell:
+
+```powershell
+$env:ORIGO_GLOBE_DEV_ROOT = (Resolve-Path '../origo-dev').Path
+$env:ORIGO_GLOBE_ALLOW_EXTERNAL_WRITE = '1'
+npm start
+```
+
+This writes the plugin, Sass and Cesium assets under `plugins/globe` in the selected Origo root and serves that root. After stopping with Ctrl+C, remove both environment variables to restore local output:
+
+```powershell
+Remove-Item Env:ORIGO_GLOBE_DEV_ROOT
+Remove-Item Env:ORIGO_GLOBE_ALLOW_EXTERNAL_WRITE
+```
+
+The development root can also be a project-relative directory without external write permission. Path checks resolve existing directory links before allowing output. There is no default sibling-directory or municipality-specific installation requirement.

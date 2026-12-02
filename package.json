@@ -14,20 +14,23 @@
   },
   "homepage": "https://github.com/haninge-geodata/origo-globe-plugin#readme",
   "scripts": {
-    "start": "npm run prebuild-sass | run-p watch-js watch-sass",
-    "watch-js": "webpack-dev-server --config ./tasks/webpack.dev.js --mode development",
-    "watch-sass": "sass -w --load-path scss --load-path . scss/globe.scss ../origo/plugins/globe/globe.css",
-    "prebuild-sass": "sass --load-path scss --load-path . scss/globe.scss ../Tomelilla-kommun/origo/plugins/globe/globe.css",
+    "start": "npm run build-dev-sass && run-p watch-js watch-sass",
+    "watch-js": "webpack serve --config ./tasks/webpack.dev.js --mode development",
+    "watch-sass": "node ./tasks/dev-sass.js --watch",
+    "prebuild-sass": "sass --load-path scss --load-path . scss/globe.scss build/globe.css",
     "build": "webpack --config ./tasks/webpack.prod.js && npm run build-sass",
     "build-sass": "sass --load-path scss --load-path . scss/globe.scss build/globe.css",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "build-dev-sass": "node ./tasks/dev-sass.js",
+    "build:dev": "npm run build-dev-sass && webpack --config ./tasks/webpack.dev.js --mode development",
+    "test:dev": "node --test ./tasks/dev-paths.test.js ./tasks/runtime-import-meta-url.test.js"
   },
   "dependencies": {
-    "cesium": "1.141",
-    "compression": "^1.8.1",
+    "cesium": "1.141.0",
+    "compression": "^1.8.2",
     "flatpickr": "^4.6.13",
-    "ol": "^10.5.0",
-    "olcs": "^2.23.0",
+    "ol": "10.7.0",
+    "olcs": "2.23.0",
     "origo-globe-plugin": "file:",
     "pako": "^2.1.0",
     "proj4": "^2.17.0",
@@ -35,20 +38,23 @@
   },
   "devDependencies": {
     "@types/pako": "^2.0.4",
-    "compression-webpack-plugin": "^11.1.0",
-    "copy-webpack-plugin": "^13.0.0",
+    "compression-webpack-plugin": "12.0.0",
+    "copy-webpack-plugin": "14.0.0",
     "mini-css-extract-plugin": "^2.9.2",
     "npm-run-all": "^4.1.5",
     "patch-package": "^8.0.1",
     "sass-embedded": "^1.82.0",
     "sass-loader": "^13.3.2",
     "style-loader": "^3.3.3",
-    "terser-webpack-plugin": "^5.3.14",
+    "terser-webpack-plugin": "5.5.0",
     "ts-loader": "^9.5.2",
-    "webpack": "^5.74.0",
+    "webpack": "5.104.1",
     "webpack-bundle-analyzer": "^4.6.1",
-    "webpack-cli": "^6.0.1",
-    "webpack-dev-server": "^5.2.0",
+    "webpack-cli": "7.3.1",
+    "webpack-dev-server": "6.1.0",
     "webpack-merge": "^6.0.1"
+  },
+  "engines": {
+    "node": ">=22.15.0"
   }
 }
