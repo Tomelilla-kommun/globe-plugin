@@ -1,4 +1,4 @@
-const merge = require('webpack-merge');
+const { merge } = require('webpack-merge');
 const CompressionPlugin = require('compression-webpack-plugin');
 const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const prod = require('./webpack.prod.js');
@@ -9,9 +9,13 @@ module.exports = merge(prod, {
   },
   plugins: [
     new CompressionPlugin({
-      asset: '[path].gz[query]',
+      filename: '[path][base].gz',
       algorithm: 'gzip'
     }),
-    new BundleAnalyzerPlugin()
+    new BundleAnalyzerPlugin({
+      analyzerMode: 'static',
+      reportFilename: 'bundle-report.html',
+      openAnalyzer: false
+    })
   ]
 });
