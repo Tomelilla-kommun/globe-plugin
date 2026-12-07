@@ -3,30 +3,41 @@ A plugin for [Origo map](https://github.com/origo-map/origo) to enable a [Cesium
 
 <img src="data/soderstadion.png" alt="Söderstadion" title="Söderstadion" height="400px" />
 
-## Setup
+## Origo Globe 2.0.0
 
-See [index_example.html](index_example.html) and [index_example.json](index_example.json) to get started with configuration.
+This release updates dependencies and build tools for security and makes browser resource URLs reproducible across build locations. Existing users should deploy the complete replacement plugin package and keep their current map configuration. GIS functionality and the GIS library versions are unchanged: Cesium 1.141.0, OpenLayers 10.7.0 and Ol-Cesium 2.23.0, with the existing Ol-Cesium patch.
 
-Copy the files in the `build` folder and place them in Origo's `plugins/globe` folder.
+See [release notes](RELEASE_NOTES.md) and [Swedish documentation](README_SV.md).
 
-ℹ️ Due to loading issues, ol-cesium needs to be loaded from Origo-map.
+## Installing or upgrading the prebuilt plugin
 
-Install ol-cesium:
-```
-npm install olcs
-```
-In [origo.js](https://github.com/origo-map/origo/blob/master/origo.js), add the following two lines:
+Serving the prebuilt plugin does not require Node.js or npm. It requires a compatible Origo host, WebGL2-capable browser and correctly served JavaScript, CSS, Worker and WASM resources. The host must already expose the shared OpenLayers/Ol-Cesium integration, including `window.OLCesium`. Do not add a separately bundled OpenLayers instance. Integrating a previously unsupported host is a separate task for that application's maintainer; replacing this plugin does not require an Origo core change.
 
-```diff
-  ...
-  import layerType from './src/layer/layertype';
-+ import OLCesium from 'olcs/OLCesium';
+1. Download the complete `origo-globe-2.0.0.zip` distribution and its separate ZIP SHA-256 checksum. Verify the archive checksum before extracting it.
+2. Back up the entire current `plugins/globe` directory outside the active plugin root. Record its file hashes and preserve the map configuration.
+3. Verify `SHA256SUMS.txt` in the extracted distribution. Its `production-manifest.json` lists every plugin file, byte count and SHA-256 hash. `build-info.json` records sanitized build provenance.
+4. Replace the complete active `plugins/globe` directory with `plugins/globe` from the distribution. Include matching `cesiumassets/Workers`, `Widgets`, `Assets` and `ThirdParty`. Remove stale files by replacing the directory, rather than overlaying selected files.
+5. Keep existing map configuration and plugin URLs. The default resource root is `plugins/globe/cesiumassets`. Deploy the JavaScript, CSS and assets together. Serve WASM as `application/wasm`.
+6. Clear relevant browser/server caches, verify served file hashes and check map startup, 2D/3D switching and representative configured layers. Built-in imagery or terrain services may need their own network access and credentials; the distribution contains no local service configuration.
 
-  const Origo = function Origo(configPath, options = {}) {
-+   window.OLCesium = OLCesium;
-    let origo;
-    ...
-```
+To roll back, remove the replacement plugin directory and restore the complete verified backup. Restore the former cache state or clear caches and verify the restored hashes. Do not mix files from different packages. Origo core and map configuration remain outside the plugin replacement.
+
+For a source build, run `npm ci` and `npm run build` with the developer requirements below. Deploy production files from a clean `build` directory, excluding development and analysis output.
+
+Configuration examples are provided in [index_example.html](index_example.html) and [index_example.json](index_example.json) in the source repository.
+
+## Known limitations
+
+This security release retains existing functional behavior and does not fix the following limitations:
+
+- Attribute clicks can move the camera unexpectedly, WMS attribute information may be unavailable, and some styles or symbols differ between 2D and 3D.
+- DXF export labelled EPSG:4326 can contain projected coordinates and incorrect units. Do not use that option. Validate other export coordinate systems and units for the intended application; GeoJSON EPSG:4326 is a separate export.
+- Drawing-area labels use a spherical approximation and can differ from ellipsoidal or projected calculations.
+- Model masks can appear after the model during loading, and some layer-switching sequences can leave masks active after the model is hidden.
+- Normal viewshed use has been accepted. Visual artifacts during extended interaction and possible shadow-resource/shader issues remain under investigation; their cause and scope are not established.
+- Origo's ordinary map sharing requires a functioning map-state backend in the host application. Globe's drawing-share links use `display3dDrawing` and `polygon` and are independent of that backend.
+- The build tool contains a vendored serializer with a documented HTML-embedding limitation for controllable function objects. The reviewed build uses trusted local configuration and Node worker/cache serialization, not HTML embedding. This limitation is distinct from the fixed Terser source-map vulnerability.
+
 ## Configuration
 
 All globe settings can be configured in `index.json` under the `"3D"` section. This keeps all 3D-related configuration in one place.
@@ -238,7 +249,7 @@ To dynamically sample roof colors from an ortofoto (aerial photo) WMS layer:
     "url": "path/to/your/3Dtiles/tileset.json",
     "visible": true,
     "roofColor": "sample",
-    "roofColorLayer": "webservices:Ortofoto_0.16",
+    "roofColorLayer": "example:orthophoto",
     "roofColorLodDistance": 4000,
     "roofColorImageSize": 2048,
     "roofColorFetchRadius": 600
@@ -452,7 +463,7 @@ Inside the `extrusion` attribute, assign the attribute values to `groundAttr` (h
 {
     "name": "geostore:Byggnader",
     "title": "Byggnader2D",
-    "dataSource": "https://mapserver.com/WFS",
+    "dataSource": "https://maps.example.org/WFS",
     "type": "THREEDTILE",
     "dataType": "extrusion",
     "extrusion": {
@@ -553,7 +564,7 @@ The Draw tool allows you to create 3D extruded polygons and rectangles on the ma
 | Tool | Description |
 |------|-------------|
 | **Polygon** | Draw freeform polygons by clicking corners. Right-click to finish. |
-| **Rectangle** | Draw rectangles by clicking two opposite corners. |
+| **Rectangle** | Click twice to define an edge, then a third time to set the width. |
 
 #### Toolbar buttons
 
@@ -605,6 +616,8 @@ The share button creates a URL containing all drawn polygons. When someone opens
 
 
 ## Local development
+
+The minimum runtime is verified with Node.js 22.15.0/npm 10.9.2; verification also uses Node.js 24.22.1/npm 11.19.1. Use a maintained Node release with current security fixes for ongoing development.
 
 Use Node.js **22.15.0 or later**. Install with `npm ci` so that the Ol-Cesium patch is applied.
 

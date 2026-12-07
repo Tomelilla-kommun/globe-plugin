@@ -3,25 +3,40 @@ Ett plugin för [Origo map](https://github.com/origo-map/origo) som möjliggör 
 
 <img src="data/soderstadion.png" alt="Söderstadion" title="Söderstadion" height="400px" />
 
-## Installation
+## Origo Globe 2.0.0
 
-Se [index_example.html](https://github.com/haninge-geodata/origo-globe-plugin/blob/main/index_example.html) och [index_example.json](https://github.com/haninge-geodata/origo-globe-plugin/blob/main/index_example.json) för att komma igång med konfigurationen.
+Denna release säkerhetsuppdaterar beroenden och byggverktyg samt gör webbläsarens resurs-URL:er reproducerbara mellan byggplatser. Befintliga användare ska byta hela pluginpaketet och behålla sin kartkonfiguration. GIS-funktionaliteten och GIS-bibliotekens versioner är oförändrade: Cesium 1.141.0, OpenLayers 10.7.0 och Ol-Cesium 2.23.0 med befintlig Ol-Cesium-patch.
 
-Kopiera filerna i mappen `build` och placera dem i Origos mapp `plugins/globe`.
+Se [releaseanteckningar](RELEASE_NOTES_SV.md) och [engelsk dokumentation](README.md).
 
-ℹ️ På grund av laddningsproblem måste ol-cesium laddas från Origo-map.
+## Installation eller uppgradering av färdigbyggt plugin
 
-Installera ol-cesium:
-```
-npm install olcs
-```
-I [origo.js](https://github.com/origo-map/origo/blob/master/origo.js), lägg till:
+Servering av det färdigbyggda pluginet kräver varken Node.js eller npm. En kompatibel Origo-värdapplikation, en webbläsare med WebGL2 och korrekt servering av JavaScript, CSS, Workers och WASM behövs. Värden måste redan tillhandahålla delad OpenLayers-/Ol-Cesium-integration, inklusive `window.OLCesium`. Lägg inte till en separat paketerad OpenLayers-instans. Anpassning av en tidigare inkompatibel värd är ett separat uppdrag för applikationens förvaltare; byte av detta plugin kräver ingen ändring av Origos kärna.
 
-```
-import OLCesium from 'olcs/OLCesium';
+1. Hämta hela distributionen `origo-globe-2.0.0.zip` och dess separata SHA-256-kontrollsumma. Verifiera arkivets kontrollsumma före uppackning.
+2. Säkerhetskopiera hela befintliga `plugins/globe` utanför den aktiva pluginroten. Dokumentera filernas hashvärden och bevara kartkonfigurationen.
+3. Verifiera `SHA256SUMS.txt` i den uppackade distributionen. `production-manifest.json` anger varje pluginfil, filstorlek och SHA-256. `build-info.json` innehåller sanitiserad bygginformation.
+4. Ersätt hela den aktiva katalogen `plugins/globe` med distributionens `plugins/globe`. Ta med matchande `cesiumassets/Workers`, `Widgets`, `Assets` och `ThirdParty`. Ersätt katalogen som helhet så att gamla filer inte lämnas kvar.
+5. Behåll kartkonfiguration och plugin-URL:er. Standardroten för resurser är `plugins/globe/cesiumassets`. Driftsätt JavaScript, CSS och resurser tillsammans. Servera WASM som `application/wasm`.
+6. Töm berörda webbläsar-/servercachar, verifiera serverade filers hashvärden och kontrollera kartstart, 2D-/3D-växling samt representativa konfigurerade lager. Bild- och terrängtjänster kan kräva egen nätverksåtkomst och autentisering; inga lokala tjänstekonfigurationer ingår i distributionen.
 
-window.OLCesium = OLCesium;
-```
+För återställning tas det nya pluginets katalog bort och hela den verifierade säkerhetskopian återförs. Återställ tidigare cachning eller töm berörda cachar och kontrollera filernas hashvärden. Blanda inte filer från olika paket. Origos kärna och kartkonfiguration ingår inte i pluginbytet.
+
+För eget källkodsbygge används `npm ci` och `npm run build` med utvecklarkraven nedan. Distribuera produktionsfiler från en ren `build`-katalog utan utvecklings- och analysutmatning.
+
+Konfigurationsexempel finns i källkodens [index_example.html](index_example.html) och [index_example.json](index_example.json).
+
+## Kända begränsningar
+
+Säkerhetsreleasen bevarar befintligt funktionsbeteende och rättar inte följande begränsningar:
+
+- Attributklick kan flytta kameran oväntat, WMS-attributinformation kan saknas och vissa stilar eller symboler skiljer sig mellan 2D och 3D.
+- DXF-export märkt EPSG:4326 kan innehålla projicerade koordinater och fel enheter. Använd inte det alternativet. Kontrollera övriga exportprojektioner och enheter för avsedd användning; GeoJSON EPSG:4326 är en separat export.
+- Ritade objekts areaetiketter använder en sfärisk approximation och kan avvika från ellipsoidiska eller projicerade beräkningar.
+- Modellmasker kan aktiveras efter modellen under laddning, och vissa lagerväxlingar kan lämna masken aktiv efter att modellen släckts.
+- Normal siktanalys är accepterad. Visuella störningar vid fortsatt interaktion och möjliga problem med skuggresurser/shader utreds vidare; orsak och omfattning är inte fastställda.
+- Origos ordinarie kartdelning kräver en fungerande tjänst för karttillstånd i värdapplikationen. Globes delningslänkar för ritade objekt använder `display3dDrawing` och `polygon` och är oberoende av denna tjänst.
+- Byggverktyget innehåller inbakad serialiseringskod med en dokumenterad begränsning vid HTML-inbäddning av påverkbara funktionsobjekt. Det granskade flödet använder betrodd lokal byggkonfiguration och serialisering för Node-arbetstrådar/cache, inte HTML-inbäddning. Begränsningen är skild från den rättade Terser-sårbarheten i source-map-hanteringen.
 
 ## Konfiguration
 
@@ -229,7 +244,7 @@ För att dynamiskt sampla takfärger från ett ortofoto (flygfoto) WMS-lager:
     "url": "sökväg/till/dina/3Dtiles/tileset.json",
     "visible": true,
     "roofColor": "sample",
-    "roofColorLayer": "webservices:Ortofoto_0.16",
+    "roofColorLayer": "example:orthophoto",
     "roofColorLodDistance": 4000,
     "roofColorImageSize": 2048,
     "roofColorFetchRadius": 600
@@ -369,7 +384,7 @@ I attributet `extrusion`, tilldela attributvärdena till `groundAttr` (höjd vid
 {
     "name": "geostore:Byggnader",
     "title": "Byggnader2D",
-    "dataSource": "https://mapserver.com/WFS",
+    "dataSource": "https://maps.example.org/WFS",
     "type": "THREEDTILE",
     "dataType": "extrusion",
     "extrusion": {
@@ -470,7 +485,7 @@ Ritverktyget låter dig skapa 3D-extruderade polygoner och rektanglar på kartan
 | Verktyg | Beskrivning |
 |---------|-------------|
 | **Polygon** | Rita fria polygoner genom att klicka på hörnen. Högerklicka för att avsluta. |
-| **Rektangel** | Rita rektanglar genom att klicka på två motsatta hörn. |
+| **Rektangel** | Klicka två gånger för att ange en kant och en tredje gång för att ange bredden. |
 
 #### Verktygsfältsknappar
 
@@ -522,6 +537,8 @@ Dela-knappen skapar en URL som innehåller alla ritade polygoner. När någon ö
 
 
 ## Lokal utveckling
+
+Miniminivån är verifierad med Node.js 22.15.0/npm 10.9.2; verifiering görs även med Node.js 24.22.1/npm 11.19.1. Använd en underhållen Node-version med aktuella säkerhetsrättningar för löpande utveckling.
 
 Använd Node.js **22.15.0 eller senare**. Installera med `npm ci` så att Ol-Cesium-patchen appliceras.
 

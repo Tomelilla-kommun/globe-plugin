@@ -1,65 +1,55 @@
 # Dependency security and upgrade notes
 
-Verified locally on 2026-12-02. Package version remains 1.0.0. Version 2.0.0 and publication are pending maintainer approval.
+## Origo Globe 2.0.0
+
+This document describes the security release prepared on 7 December 2026. Version 2.0.0 is approved; network publication is a separate maintainer decision. See [English release notes](../RELEASE_NOTES.md), [Swedish release notes](../RELEASE_NOTES_SV.md) and the installation instructions in the README files.
 
 ## Scope and compatibility
 
-Targeted dependency fixes and isolated build/development output. The additional Terser correction changes only the transitive Terser instance from 5.44.1 to 5.51.3 within its existing dependency range. No direct dependency or override was added.
+Targeted dependency fixes and isolated build/development output are retained from the reviewed candidate. Terser is 5.51.3 within its existing transitive range. No direct dependency or override was added for that correction. Final 2.0.0 preparation changes root version metadata and documentation only, with no dependency-tree changes.
 
-GIS source, Origo core and the Ol-Cesium patch are unchanged. Cesium 1.141.0, OpenLayers 10.7.0 and Ol-Cesium 2.23.0 retain their baseline resolved versions.
+GIS source, Origo core and the Ol-Cesium patch are unchanged. Cesium 1.141.0, OpenLayers 10.7.0 and Ol-Cesium 2.23.0 retain their baseline resolved versions. Separately developed GIS enhancements are excluded.
 
-Building/development requires Node.js >=22.15.0. Verification used Node.js 24.22.1 and npm 11.19.1. The minimum Node version was checked against package metadata, not tested in a separate installation.
+## Requirements and verification
 
-Major tool migrations include Copy Webpack Plugin 14, Compression Webpack Plugin 12, Webpack CLI 7 and Webpack Dev Server 6. Development output defaults to build/dev/plugins/globe, served on 127.0.0.1:9009. External writes require both ORIGO_GLOBE_DEV_ROOT and ORIGO_GLOBE_ALLOW_EXTERNAL_WRITE=1. Native WebSocket replaces SockJS and HMR remains disabled.
+Development and building require Node.js >=22.15.0. Clean installation, patch-package, npm ls --all, all eight regression tests, full and production audits and production builds are verified with Node.js 22.15.0/npm 10.9.2 and Node.js 24.22.1/npm 11.19.1. The minimum was tested using a checksum-verified portable runtime without replacing the ordinary installation.
 
-## Security and source maps
+Both npm audit and npm audit --omit=dev report zero findings on 7 December 2026. Production output is byte-identical across the two runtimes, repeated clean production builds and the manually accepted candidate. All 504 plugin files are included, together with a SHA-256 manifest and sanitized provenance.
 
-Full npm audit and npm audit --omit=dev both report zero findings at the verification date.
+npm 11 records an allowScripts warning for @parcel/watcher. Its reviewed install hook only starts a source build when explicitly configured to do so. The existing approval policy is unchanged; the warning is not suppressed or treated as an audit finding.
 
-[Terser GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) was reproduced with synthetic input using the old version. With 5.51.3, the same test no longer carries input source content into an output map when source inclusion is disabled.
+Major tool migrations already included in this release are Copy Webpack Plugin 14, Compression Webpack Plugin 12, Webpack CLI 7 and Webpack Dev Server 6. Output defaults to the project. External development writes require both ORIGO_GLOBE_DEV_ROOT and ORIGO_GLOBE_ALLOW_EXTERNAL_WRITE=1. The development server uses localhost, native WebSocket and no HMR. Serving the prebuilt static plugin does not itself need Node.js.
 
-Available preserved production artifacts have no generated or inline JavaScript source maps. Their CSS maps have no embedded source text or absolute source paths. No such production source-map exposure was observed in the reviewed material; this is not a claim about unavailable historical deployments.
+## Source maps and Terser
 
-The separate vendored serializer limitation in Terser Webpack Plugin remains. Its reviewed use is local build workers/cache hashing, not HTML embedding. The separately installed serialize-javascript 7.1.4 does not replace that file. [Related advisory](https://github.com/advisories/GHSA-m5mm-p8h7-m29v).
+[Terser GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) was reproduced with synthetic input using the former version. With 5.51.3 the same test no longer carries input source content into an output map when source inclusion is disabled.
 
-## Reproducible browser bundles
+Preserved and final production artifacts have no generated or inline JavaScript source maps. Their CSS map has no embedded source text or absolute source paths. No such production source-map exposure was observed in the reviewed material; this is not a claim about unavailable historical deployments.
 
-Webpack originally embedded source-directory file URLs from two transitive modules. This made the bundle depend on the build directory and disclosed local build paths.
+## Separate vendored serializer limitation
 
-RuntimeImportMetaUrlPlugin replaces import.meta.url only in those two module entry files with the actual browser bundle URL. Webpack's public-path runtime provides the deployed script directory. Other modules and separately copied Cesium Workers retain their normal handling.
+Terser Webpack Plugin 5.5.0 contains its own serialize-javascript implementation. The separately installed serialize-javascript 7.1.4 does not replace that file.
 
-The change is in build tooling; no third-party package source, GIS source or Origo core was edited. Two build regression tests check byte-identical output across distinct directories, the runtime script URL and unchanged handling of unrelated modules. The existing six path/port tests remain.
+The documented HTML-embedding limitation for controllable function objects remains. The plugin's intended flow serializes trusted local minimizer settings and source strings to Node workers/cache; the receiving code reconstructs options in Node, not an HTML parser. No HTML embedding or runtime map-service data input to those settings is part of the reviewed flow. Use trusted build inputs. This scope assessment does not assert that every vendored-code path is free of defects. [Related advisory](https://github.com/advisories/GHSA-m5mm-p8h7-m29v).
 
-Run npm run test:dev to execute all eight tests. The production/analysis configurations use the scoped URL plugin. Webpack remains pinned to the reviewed 5.x version; retain the build tests when changing that toolchain.
+This limitation is separate from the corrected Terser source-map vulnerability and is not hidden by the zero-audit result.
 
-## Verification and release package
+## Browser resource URLs
 
-Both worktrees passed clean npm ci with successful patch-package, npm ls --all, both audit variants, eight tests, production build and static analysis build.
+The scoped build plugin replaces import.meta.url only in the two affected transitive module entry files with the deployed browser bundle URL. Other modules and separately copied Cesium Workers retain their normal handling.
 
-The complete 504-file production output is byte-identical across the two independent worktree builds. Compared with the previously tested package, 501 files are unchanged. The changed files are globe.min.js, cesiumassets/Workers/createGeometry.js and cesiumassets/Workers/chunk-U3YGOX3C.js. The main bundle changes through minification and the URL fix; the two Worker files change through minification.
+Two regression tests cover byte-identical output across distinct directories, runtime script URLs and unchanged handling of unrelated modules. The six existing path/port tests are retained. Run npm run test:dev for all eight.
 
-JavaScript syntax, relative Worker imports and generated gzip files are checked. Production has no build warnings. Analysis retains three size-related performance warnings. The existing npm allowScripts warning for @parcel/watcher was recorded without changing the approval policy.
+## Acceptance and remaining limitations
 
-The official production artifact excludes development output, gzip analysis files and bundle-report.html.
+Ordinary manual acceptance of the byte-identical candidate is complete, including home/reset view, mode-specific controls, and Globe drawing-link sharing and reopening. Existing functional limitations and the unresolved cause of extended-interaction viewshed artifacts are accepted for this security release. They are documented in both release-note files and are not claimed to be fixed.
 
-## Manual status and known defects
+No mandatory ordinary manual acceptance cases remain. Standard Origo map sharing requires its own working map-state service and is distinct from Globe drawing-link sharing.
 
-Earlier manual testing reported no new functional regressions in the previous candidate. Its five existing camera/attribute/map-link defects remain classified as existing defects. They are not described as fixed.
+## Distribution and rollback
 
-Seven acceptance rows remain unverified in full: repeated switching, WMS projection/transparency comparison, opacity levels, visibility transitions, group/order controls, terrain and final Console/Network review. A focused manual plan is prepared for the new package. Earlier passes are not automatically treated as manual verification of the new bytes.
+The distribution contains the complete production plugin, documentation, production-manifest.json, SHA256SUMS.txt and sanitized build-info.json. It excludes development/analysis output, private reports and local map configuration.
 
-## Upgrade after approval
+Verify the ZIP checksum and individual files, back up the complete installed plugin outside its active directory, and replace the entire plugin directory. Keep matching Workers, Widgets, Assets and WASM together. Preserve host Origo and map configuration.
 
-1. Verify the approved package and every SHA-256 entry before replacing an installation.
-2. Back up the entire existing plugins/globe directory and verify its file list and hashes.
-3. Stage the complete new package separately. Keep Workers, Widgets, Assets and ThirdParty resources from the same package.
-4. Replace only the explicitly selected map's plugin directory. Leave map configuration and Origo core untouched, and preserve the old directory outside the active plugin path.
-5. Check installed hashes, disable browser cache and run the focused 2D/3D, geometry/Worker and resource tests before final acceptance.
-
-For a source build, use a separate clean checkout, npm ci, npm run test:dev and npm run build. Keep postinstall enabled for the Ol-Cesium patch. Do not copy stale analysis/development files or private configuration into a deployed package.
-
-## Rollback
-
-Restore the complete verified prior plugin directory, not only its JavaScript file. Preserve the replaced package separately, verify restored hashes, clear cache and repeat map-start/2D/3D checks. This dependency update does not require changing map configuration.
-
-The Node requirement applies to building/development. A static web server serving a prebuilt package does not need Node for this update.
+Restore the complete verified former plugin directory to roll back, verify hashes and clear relevant caches. See the README files for detailed instructions.
